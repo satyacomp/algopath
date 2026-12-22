@@ -1,21 +1,9 @@
 
+import { NavLink } from "react-router-dom";
+import { weeks } from "../data/weeks";
 import "../styles/sidebar.css";
 
-function Sidebar({ activeItem = "Home" }) {
-
-  const weeks = [
-    { id: 1, title: "Python & Efficiency" },
-    { id: 2, title: "Searching & Sorting" },
-    { id: 3, title: "Data Structures" },
-    { id: 4, title: "Graph Algorithms" },
-    { id: 5, title: "Shortest Paths & MST" },
-    { id: 6, title: "Trees & Heaps" },
-    { id: 7, title: "AVL & Greedy" },
-    { id: 8, title: "Divide & Conquer" },
-    { id: 9, title: "Dynamic Programming" },
-    { id: 11, title: "Complexity & Flow Networks" }
-  ];
-
+function Sidebar() {
   return (
     <aside className="sidebar">
 
@@ -30,52 +18,45 @@ function Sidebar({ activeItem = "Home" }) {
 
         <p className="sidebar-heading">MENU</p>
 
-        <a
-          href="#home"
-          className={
-            activeItem === "Home"
-              ? "sidebar-link active"
-              : "sidebar-link"
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) =>
+            isActive ? "sidebar-link active" : "sidebar-link"
           }
         >
           <span>⌂</span>
           Home
-        </a>
+        </NavLink>
 
         <p className="sidebar-heading">COURSE CONTENT</p>
 
         {weeks.map((week) => (
-          <a
+          <NavLink
             key={week.id}
-            href={`#week-${week.id}`}
-            className={
-              activeItem === `Week ${week.id}`
-                ? "sidebar-link active"
-                : "sidebar-link"
+            to={`/week/${week.id}`}
+            className={({ isActive }) =>
+              isActive ? "sidebar-link active" : "sidebar-link"
             }
           >
-            <span className="week-number">
-              {week.id}
-            </span>
+            <span className="week-number">{week.id}</span>
             Week {week.id} - {week.title}
-          </a>
+          </NavLink>
         ))}
 
       </nav>
 
       {/* Footer navigation */}
       <div className="sidebar-footer">
-        <a
-          href="#progress"
-          className={
-            activeItem === "Progress"
-              ? "sidebar-link active"
-              : "sidebar-link"
+        <NavLink
+          to="/progress"
+          className={({ isActive }) =>
+            isActive ? "sidebar-link active" : "sidebar-link"
           }
         >
           <span>◷</span>
           My Progress
-        </a>
+        </NavLink>
       </div>
 
     </aside>

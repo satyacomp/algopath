@@ -1,0 +1,65 @@
+.code-editor {
+  overflow: hidden;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  background-color: #0f172a;
+}
+
+.code-editor-header {
+  display: flex;
+  align-items: center;
+  padding: 8px 14px;
+  background-color: #1e293b;
+}
+
+.code-editor-lang {
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #93c5fd;
+}
+
+.code-editor-area {
+  text-align: left;
+}
+
+.code-editor-area .cm-editor {
+  max-height: 480px;
+  font-size: 13.5px;
+  background-color: #0f172a;
+}
+
+.code-editor-area .cm-editor.cm-focused {
+  outline: none;
+}
+
+.code-editor-area .cm-editor .cm-scroller {
+  font-family: ui-monospace, Consolas, monospace;
+  line-height: 1.6;
+}
+
+.code-editor-area .cm-editor .cm-content {
+  min-height: 320px;
+  padding: 12px 0;
+  caret-color: #60a5fa;
+}
+
+.code-editor-area .cm-editor .cm-gutters {
+  background-color: #0f172a;
+  color: #64748b;
+  border-right: 1px solid #1e293b;
+}
+
+.code-editor-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+  padding: 14px;
+  font-size: 13px;
+  color: #94a3b8;
+  background-color: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+}

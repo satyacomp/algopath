@@ -1,28 +1,40 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ProgressProvider } from "./context/ProgressContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
 import Login from "./pages/Login";
+import WeekExercises from "./pages/WeekExercises";
+import ExerciseDetails from "./pages/ExerciseDetails";
+import Progress from "./pages/Progress";
 
-function DashboardPage() {
+function AppLayout() {
   return (
     <div style={{ display: "flex" }}>
 
-      <Sidebar activeItem="Home" />
+      <Sidebar />
 
       <div style={{ flex: 1 }}>
 
         <Header />
 
         <main style={{ padding: "30px" }}>
-          <h1>Welcome to AlgoPath</h1>
-          <p>Your DSA learning journey starts here.</p>
+          <Outlet />
         </main>
 
       </div>
 
     </div>
+  );
+}
+
+function DashboardPage() {
+  return (
+    <>
+      <h1>Welcome to AlgoPath</h1>
+      <p>Your DSA learning journey starts here.</p>
+    </>
   );
 }
 
@@ -52,13 +64,23 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<LoginRoute />} />
-          <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<DashboardPage />} />
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <ProgressProvider>
+          <Routes>
+            <Route path="/login" element={<LoginRoute />} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<DashboardPage />} />
+                <Route path="/week/:weekId" element={<WeekExercises />} />
+                <Route
+                  path="/week/:weekId/exercise/:exerciseId"
+                  element={<ExerciseDetails />}
+                />
+                <Route path="/progress" element={<Progress />} />
+              </Route>
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </ProgressProvider>
       </AuthProvider>
     </BrowserRouter>
   );

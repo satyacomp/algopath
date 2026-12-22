@@ -1,0 +1,72 @@
+{
+  "week": 1,
+  "title": "Python & Efficiency",
+  "exercises": [
+    {
+      "id": "two-sum",
+      "title": "Two Sum",
+      "difficulty": "easy",
+      "tags": ["arrays", "hash map"],
+      "description": "Given a list of integers nums and an integer target, return the indexes of the two numbers that add up to target.\n\nEach input has exactly one solution, and you may not use the same element twice. You can return the answer in any order.",
+      "examples": [
+        {
+          "input": "nums = [2, 7, 11, 15], target = 9",
+          "output": "[0, 1]",
+          "explanation": "nums[0] + nums[1] == 2 + 7 == 9, so we return [0, 1]."
+        },
+        {
+          "input": "nums = [3, 2, 4], target = 6",
+          "output": "[1, 2]"
+        }
+      ],
+      "constraints": [
+        "2 <= nums.length <= 10000",
+        "-10^9 <= nums[i] <= 10^9",
+        "Only one valid answer exists"
+      ],
+      "starterCode": "def two_sum(nums, target):\n    # Write your solution here\n    pass\n",
+      "functionName": "two_sum",
+      "tests": [
+        { "args": [[2, 7, 11, 15], 9], "expected": [0, 1] },
+        { "args": [[3, 2, 4], 6], "expected": [1, 2] },
+        { "args": [[3, 3], 6], "expected": [0, 1] }
+      ],
+      "hints": [
+        "A nested loop works but costs O(n^2).",
+        "One pass with a dictionary of seen numbers gets you to O(n)."
+      ]
+    },
+    {
+      "id": "contains-duplicate",
+      "title": "Contains Duplicate",
+      "difficulty": "easy",
+      "tags": ["arrays", "sets"],
+      "description": "Given a list of integers nums, return True if any value appears at least twice in the list, and False if every element is distinct.",
+      "examples": [
+        {
+          "input": "nums = [1, 2, 3, 1]",
+          "output": "True",
+          "explanation": "1 appears twice."
+        },
+        {
+          "input": "nums = [1, 2, 3, 4]",
+          "output": "False"
+        }
+      ],
+      "constraints": [
+        "1 <= nums.length <= 10000"
+      ],
+      "starterCode": "def contains_duplicate(nums):\n    # Write your solution here\n    pass\n",
+      "functionName": "contains_duplicate",
+      "tests": [
+        { "args": [[1, 2, 3, 1]], "expected": true },
+        { "args": [[1, 2, 3, 4]], "expected": false },
+        { "args": [[1, 1, 1, 3, 3, 4, 3, 2, 4, 5]], "expected": true }
+      ],
+      "hints": [
+        "The straightforward check compares every pair - O(n^2).",
+        "A set answers 'have I seen this before?' in O(1) average time."
+      ]
+    }
+  ]
+}
