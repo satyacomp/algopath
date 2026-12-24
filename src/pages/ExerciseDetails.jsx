@@ -3,11 +3,13 @@ import { Link, useParams } from "react-router-dom";
 import OutputPanel from "../components/OutputPanel";
 import ProblemDescription from "../components/ProblemDescription";
 import TestResults from "../components/TestResults";
+import { useCourse } from "../context/CourseContext";
 import { useProgress } from "../context/ProgressContext";
 import { getWeek, loadWeekExercises } from "../data/weeks";
 import { runPython } from "../engine/pythonRunner";
 import { evaluateExercise } from "../engine/testRunner";
 import { deleteDraft, fetchDraft, saveDraft } from "../services/draftService";
+import { fetchHints, requestHint } from "../services/hintService";
 import { progressKey } from "../services/progressService";
 import "../styles/layout.css";
 
@@ -27,10 +29,18 @@ function ExerciseWorkspace({ weekId, exercise }) {
   const [runOutput, setRunOutput] = useState(null); // { stdout, error }
   const [testReport, setTestReport] = useState(null);
   const [draftStatus, setDraftStatus] = useState(null); // null | "saving" | "saved" | "restored"
+  const [pasteNotice, setPasteNotice] = useState(null);
+  const [hints, setHints] = useState([]);
+  const [hintBusy, setHintBusy] = useState(false);
+  const [hintError, setHintError] = useState(null);
+
+  const maxHints = Number.isInteger(exercise.maxHints) ? exercise.maxHints : 3;
+  const hintsLeft = Math.max(0, maxHints - hints.length);
 
   const saveTimerRef = useRef(null);
   const touchedRef = useRef(false);
   const blockRestoreRef = useRef(false);
+  const pasteNoticeTimerRef = useRef(null);
 
   // On open: restore the saved draft (if any) so you continue where you stopped
   useEffect(() => {
@@ -51,6 +61,25 @@ function ExerciseWorkspace({ weekId, exercise }) {
       })
       .catch(() => {
         // Loading the draft is best-effort — the editor still works.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [weekId, exercise.id]);
+
+  // On open: load the hints this user already received for this exercise
+  useEffect(() => {
+    let cancelled = false;
+
+    fetchHints(weekId, exercise.id)
+      .then((savedHints) => {
+        if (!cancelled) {
+          setHints(savedHints);
+        }
+      })
+      .catch(() => {
+        // Best-effort — the server also enforces the limit when asking.
       });
 
     return () => {
@@ -91,6 +120,33 @@ function ExerciseWorkspace({ weekId, exercise }) {
     touchedRef.current = true;
     setCode(nextCode);
     scheduleDraftSave(nextCode);
+  }
+
+  // Shown briefly when a paste from outside the editor is blocked
+  function handlePasteBlocked() {
+    setPasteNotice(
+      "Paste blocked — only text copied inside the editor can be pasted."
+    );
+
+    if (pasteNoticeTimerRef.current) {
+      clearTimeout(pasteNoticeTimerRef.current);
+    }
+
+    pasteNoticeTimerRef.current = setTimeout(() => setPasteNotice(null), 4000);
+  }
+
+  async function handleGetHint() {
+    setHintBusy(true);
+    setHintError(null);
+
+    try {
+      const data = await requestHint(weekId, exercise.id, code);
+      setHints(data.hints ?? [...hints, data.hint]);
+    } catch (error) {
+      setHintError(error.message);
+    } finally {
+      setHintBusy(false);
+    }
   }
 
   async function handleRun() {
@@ -168,7 +224,11 @@ function ExerciseWorkspace({ weekId, exercise }) {
           <div className="code-editor-loading">Loading editor…</div>
         }
       >
-        <CodeEditor value={code} onChange={handleCodeChange} />
+        <CodeEditor
+          value={code}
+          onChange={handleCodeChange}
+          onPasteBlocked={handlePasteBlocked}
+        />
       </Suspense>
 
       <div className="exercise-actions">
@@ -199,6 +259,15 @@ function ExerciseWorkspace({ weekId, exercise }) {
           Reset code
         </button>
 
+        <button
+          type="button"
+          className="exercise-action"
+          onClick={handleGetHint}
+          disabled={hintBusy || hintsLeft === 0}
+        >
+          {hintBusy ? "Thinking…" : `Get hint (${hintsLeft} left)`}
+        </button>
+
         {isCompleted && (
           <span className="exercise-done-badge">✓ Completed</span>
         )}
@@ -214,6 +283,31 @@ function ExerciseWorkspace({ weekId, exercise }) {
         )}
       </div>
 
+      {pasteNotice && (
+        <p className="exercise-paste-notice" role="alert">
+          {pasteNotice}
+        </p>
+      )}
+
+      {hintError && (
+        <p className="exercise-paste-notice" role="alert">
+          {hintError}
+        </p>
+      )}
+
+      {hints.length > 0 && (
+        <div className="hint-panel">
+          <div className="hint-panel-header">
+            AI hints ({hints.length} / {maxHints})
+          </div>
+          <ol className="hint-list">
+            {hints.map((hint, index) => (
+              <li key={index} className="hint-item">{hint}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+
       {runOutput && <OutputPanel output={runOutput} />}
 
       {testReport && (
@@ -226,7 +320,8 @@ function ExerciseWorkspace({ weekId, exercise }) {
 
 function ExerciseDetails() {
   const { weekId, exerciseId } = useParams();
-  const week = getWeek(weekId);
+  const { weeks, loading: weeksLoading } = useCourse();
+  const week = getWeek(weeks, weekId);
 
   // The last loaded result, tagged with the params it belongs to.
   // result = { weekId, exerciseId, exercise, error }
@@ -271,6 +366,14 @@ function ExerciseDetails() {
       cancelled = true;
     };
   }, [weekId, exerciseId, week]);
+
+  if (weeksLoading) {
+    return (
+      <section className="page">
+        <p className="page-message">Loading exercise…</p>
+      </section>
+    );
+  }
 
   if (!week) {
     return (

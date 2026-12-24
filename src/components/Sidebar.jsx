@@ -1,9 +1,10 @@
-
 import { NavLink } from "react-router-dom";
-import { weeks } from "../data/weeks";
+import { useCourse } from "../context/CourseContext";
 import "../styles/sidebar.css";
 
 function Sidebar() {
+  const { weeks, isAdmin } = useCourse();
+
   return (
     <aside className="sidebar">
 
@@ -48,6 +49,18 @@ function Sidebar() {
 
       {/* Footer navigation */}
       <div className="sidebar-footer">
+        {isAdmin && (
+          <NavLink
+            to="/admin"
+            className={({ isActive }) =>
+              isActive ? "sidebar-link active" : "sidebar-link"
+            }
+          >
+            <span>⚙</span>
+            Admin
+          </NavLink>
+        )}
+
         <NavLink
           to="/progress"
           className={({ isActive }) =>

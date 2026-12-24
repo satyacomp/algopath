@@ -1,6 +1,7 @@
-// Course structure: the weeks shown in the sidebar.
-// The exercises for each week live in /public/exercises/week<id>.json
-export const weeks = [
+import { fetchWeekExercisesFile } from "../services/courseService";
+
+// Fallback course structure, used until an admin publishes weeks.json
+export const defaultWeeks = [
   {
     id: 1,
     title: "Python & Efficiency",
@@ -53,13 +54,21 @@ export const weeks = [
   },
 ];
 
-// Find one week by its id (URL params arrive as strings, so convert)
-export function getWeek(weekId) {
+// Find one week by its id inside a weeks array (URL params arrive as strings)
+export function getWeek(weeks, weekId) {
   return weeks.find((week) => week.id === Number(weekId));
 }
 
-// Load the exercises JSON for a week from /public/exercises/
+// Load the exercises JSON for a week:
+// 1. from the file an admin uploaded (Supabase course_files)
+// 2. fallback: the static file in /public/exercises/
 export async function loadWeekExercises(weekId) {
+  const uploaded = await fetchWeekExercisesFile(weekId);
+
+  if (uploaded) {
+    return uploaded;
+  }
+
   const response = await fetch(`/exercises/week${weekId}.json`);
 
   if (!response.ok) {

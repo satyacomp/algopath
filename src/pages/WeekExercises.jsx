@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ExerciseCard from "../components/ExerciseCard";
+import { useCourse } from "../context/CourseContext";
 import { getWeek, loadWeekExercises } from "../data/weeks";
 import "../styles/layout.css";
 
 function WeekExercises() {
   const { weekId } = useParams();
-  const week = getWeek(weekId);
+  const { weeks, loading: weeksLoading } = useCourse();
+  const week = getWeek(weeks, weekId);
 
   // The last loaded result, tagged with the weekId it belongs to.
   // result = { weekId, exercises, error }
@@ -35,6 +37,14 @@ function WeekExercises() {
       cancelled = true;
     };
   }, [weekId, week]);
+
+  if (weeksLoading) {
+    return (
+      <section className="page">
+        <p className="page-message">Loading week…</p>
+      </section>
+    );
+  }
 
   if (!week) {
     return (
@@ -92,4 +102,3 @@ function WeekExercises() {
 }
 
 export default WeekExercises;
-

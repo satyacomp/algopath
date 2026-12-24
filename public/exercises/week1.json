@@ -4,6 +4,7 @@
   "exercises": [
     {
       "id": "two-sum",
+      "maxHints": 2,
       "title": "Two Sum",
       "difficulty": "easy",
       "tags": ["arrays", "hash map"],
@@ -39,6 +40,7 @@
     {
       "id": "contains-duplicate",
       "title": "Contains Duplicate",
+      "maxHints": 3,
       "difficulty": "easy",
       "tags": ["arrays", "sets"],
       "description": "Given a list of integers nums, return True if any value appears at least twice in the list, and False if every element is distinct.",

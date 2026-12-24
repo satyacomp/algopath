@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useCourse } from "../context/CourseContext";
 import { useProgress } from "../context/ProgressContext";
-import { loadWeekExercises, weeks } from "../data/weeks";
+import { loadWeekExercises } from "../data/weeks";
 import "../styles/layout.css";
 
 function percent(done, total) {
@@ -17,11 +18,16 @@ function Progress() {
     loading: progressLoading,
     error: progressError,
   } = useProgress();
+  const { weeks, loading: weeksLoading } = useCourse();
 
   // stats: [{ id, title, total }] — total = exercises in that week's JSON
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
+    if (weeks.length === 0) {
+      return;
+    }
+
     let cancelled = false;
 
     Promise.all(
@@ -46,9 +52,13 @@ function Progress() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [weeks]);
 
-  if (progressLoading || stats === null) {
+  if (
+    progressLoading ||
+    weeksLoading ||
+    (weeks.length > 0 && stats === null)
+  ) {
     return (
       <section className="page">
         <p className="page-message">Loading progress…</p>
@@ -70,7 +80,7 @@ function Progress() {
       .length;
   };
 
-  const rows = stats.map((week) => ({
+  const rows = (stats ?? []).map((week) => ({
     ...week,
     completed: countCompleted(week.id),
   }));

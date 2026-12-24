@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { CourseProvider } from "./context/CourseContext";
 import { ProgressProvider } from "./context/ProgressContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Sidebar from "./components/Sidebar";
@@ -8,6 +9,7 @@ import Login from "./pages/Login";
 import WeekExercises from "./pages/WeekExercises";
 import ExerciseDetails from "./pages/ExerciseDetails";
 import Progress from "./pages/Progress";
+import Admin from "./pages/Admin";
 
 function AppLayout() {
   return (
@@ -64,23 +66,26 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <ProgressProvider>
-          <Routes>
-            <Route path="/login" element={<LoginRoute />} />
-            <Route element={<ProtectedRoute />}>
-              <Route element={<AppLayout />}>
-                <Route path="/" element={<DashboardPage />} />
-                <Route path="/week/:weekId" element={<WeekExercises />} />
-                <Route
-                  path="/week/:weekId/exercise/:exerciseId"
-                  element={<ExerciseDetails />}
-                />
-                <Route path="/progress" element={<Progress />} />
+        <CourseProvider>
+          <ProgressProvider>
+            <Routes>
+              <Route path="/login" element={<LoginRoute />} />
+              <Route element={<ProtectedRoute />}>
+                <Route element={<AppLayout />}>
+                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/week/:weekId" element={<WeekExercises />} />
+                  <Route
+                    path="/week/:weekId/exercise/:exerciseId"
+                    element={<ExerciseDetails />}
+                  />
+                  <Route path="/progress" element={<Progress />} />
+                  <Route path="/admin" element={<Admin />} />
+                </Route>
               </Route>
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </ProgressProvider>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </ProgressProvider>
+        </CourseProvider>
       </AuthProvider>
     </BrowserRouter>
   );
