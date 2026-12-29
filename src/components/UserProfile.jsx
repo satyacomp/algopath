@@ -2,21 +2,19 @@ import { useAuth } from "../context/AuthContext";
 import "../styles/userprofile.css";
 
 function UserProfile() {
-  const { user, signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
 
   // No user (e.g. right after logout, before the redirect kicks in)
   if (!user) {
     return null;
   }
 
-  // GitHub sends these profile fields inside user.user_metadata
+  // GitHub sends the avatar + name inside user.user_metadata; the IITM email
+  // and display name come from the signup profile
   const meta = user.user_metadata ?? {};
   const avatarUrl = meta.avatar_url;
-  const fullName = meta.full_name || meta.name;
-  const userName = meta.user_name || meta.preferred_username;
-
-  const displayName = fullName || userName || user.email || "Student";
-  const subtitle = userName ? `@${userName}` : user.email;
+  const displayName = profile?.name || meta.full_name || meta.name || "Student";
+  const email = profile?.email || user.email;
 
   return (
     <div className="user-profile">
@@ -31,7 +29,7 @@ function UserProfile() {
 
       <div className="user-info">
         <h4>{displayName}</h4>
-        <p>{subtitle}</p>
+        <p>{email}</p>
       </div>
 
       <button type="button" className="user-logout" onClick={signOut}>

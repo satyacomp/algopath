@@ -74,3 +74,25 @@
   border-top: 1px solid #334155;
   padding-top: 16px;
 }
+
+.sidebar-course-title {
+  margin: 0 10px 10px;
+  font-size: 12px;
+  font-weight: bold;
+  color: #93c5fd;
+}
+
+.sidebar-brand-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+

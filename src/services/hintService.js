@@ -1,10 +1,11 @@
 import { supabase } from "./supabase";
 
 // Hints this user already received for one exercise
-export async function fetchHints(weekId, exerciseId) {
+export async function fetchHints(courseId, weekId, exerciseId) {
   const { data, error } = await supabase
     .from("hint_history")
     .select("hints")
+    .eq("course_id", courseId)
     .eq("week_id", Number(weekId))
     .eq("exercise_id", exerciseId)
     .maybeSingle();
@@ -19,9 +20,10 @@ export async function fetchHints(weekId, exerciseId) {
 // Ask the edge function for the next AI hint.
 // NOTE: the function is deployed in Supabase under this name
 // (the dashboard auto-generated it when the function was created).
-export async function requestHint(weekId, exerciseId, code) {
+export async function requestHint(courseId, weekId, exerciseId, code) {
   const { data, error } = await supabase.functions.invoke("bright-handler", {
     body: {
+      courseId,
       weekId: Number(weekId),
       exerciseId,
       code,

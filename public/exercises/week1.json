@@ -4,7 +4,7 @@
   "exercises": [
     {
       "id": "two-sum",
-      "maxHints": 2,
+      "maxHints": 3,
       "title": "Two Sum",
       "difficulty": "easy",
       "tags": ["arrays", "hash map"],

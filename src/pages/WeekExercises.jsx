@@ -1,17 +1,43 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ExerciseCard from "../components/ExerciseCard";
-import { useCourse } from "../context/CourseContext";
-import { getWeek, loadWeekExercises } from "../data/weeks";
+import { getWeek, loadCourseWeeks, loadWeekExercises } from "../data/weeks";
 import "../styles/layout.css";
 
 function WeekExercises() {
-  const { weekId } = useParams();
-  const { weeks, loading: weeksLoading } = useCourse();
-  const week = getWeek(weeks, weekId);
+  const { courseId, weekId } = useParams();
 
-  // The last loaded result, tagged with the weekId it belongs to.
-  // result = { weekId, exercises, error }
+  // The course's weeks: { courseId, weeks } | null
+  const [courseWeeks, setCourseWeeks] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    loadCourseWeeks(courseId)
+      .then((weeks) => {
+        if (!cancelled) {
+          setCourseWeeks({ courseId, weeks });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCourseWeeks({ courseId, weeks: [] });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [courseId]);
+
+  const weeks =
+    courseWeeks !== null && courseWeeks.courseId === courseId
+      ? courseWeeks.weeks
+      : null;
+  const week = weeks ? getWeek(weeks, weekId) : undefined;
+
+  // The last loaded result, tagged with the params it belongs to.
+  // result = { courseId, weekId, exercises, error }
   const [result, setResult] = useState(null);
 
   useEffect(() => {
@@ -21,24 +47,34 @@ function WeekExercises() {
 
     let cancelled = false;
 
-    loadWeekExercises(weekId)
+    loadWeekExercises(courseId, weekId)
       .then((data) => {
         if (!cancelled) {
-          setResult({ weekId, exercises: data.exercises ?? [], error: null });
+          setResult({
+            courseId,
+            weekId,
+            exercises: data.exercises ?? [],
+            error: null,
+          });
         }
       })
       .catch((err) => {
         if (!cancelled) {
-          setResult({ weekId, exercises: [], error: err.message });
+          setResult({
+            courseId,
+            weekId,
+            exercises: [],
+            error: err.message,
+          });
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [weekId, week]);
+  }, [courseId, weekId, week]);
 
-  if (weeksLoading) {
+  if (weeks === null) {
     return (
       <section className="page">
         <p className="page-message">Loading week…</p>
@@ -50,22 +86,29 @@ function WeekExercises() {
     return (
       <section className="page">
         <p className="page-error" role="alert">
-          Week {weekId} does not exist.
+          Week {weekId} does not exist in this course.
         </p>
-        <Link to="/" className="page-back-link">
-          ← Back to home
+        <Link to={`/course/${courseId}`} className="page-back-link">
+          ← Back to the course
         </Link>
       </section>
     );
   }
 
-  // Still loading if we have no result for the current weekId yet
-  const loading = result === null || result.weekId !== weekId;
+  // Still loading if we have no result for the current params yet
+  const loading =
+    result === null ||
+    result.courseId !== courseId ||
+    result.weekId !== weekId;
   const error = loading ? null : result.error;
   const exercises = loading ? [] : result.exercises;
 
   return (
     <section className="page">
+
+      <Link to={`/course/${courseId}`} className="page-back-link">
+        ← Back to the course
+      </Link>
 
       <div className="page-header">
         <p className="page-eyebrow">Week {week.id}</p>
@@ -90,6 +133,7 @@ function WeekExercises() {
           {exercises.map((exercise) => (
             <ExerciseCard
               key={exercise.id}
+              courseId={courseId}
               weekId={week.id}
               exercise={exercise}
             />

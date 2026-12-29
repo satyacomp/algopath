@@ -3,13 +3,15 @@ import { useProgress } from "../context/ProgressContext";
 import { progressKey } from "../services/progressService";
 import "../styles/components.css";
 
-function ExerciseCard({ weekId, exercise }) {
+function ExerciseCard({ courseId, weekId, exercise }) {
   const { completed } = useProgress();
-  const isCompleted = Boolean(completed[progressKey(weekId, exercise.id)]);
+  const isCompleted = Boolean(
+    completed[progressKey(courseId, weekId, exercise.id)]
+  );
 
   return (
     <Link
-      to={`/week/${weekId}/exercise/${exercise.id}`}
+      to={`/course/${courseId}/week/${weekId}/exercise/${exercise.id}`}
       className="exercise-card"
     >
       <div className="exercise-card-top">

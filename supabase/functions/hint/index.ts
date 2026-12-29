@@ -41,19 +41,21 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
+    const courseId = typeof body?.courseId === "string" ? body.courseId : "";
     const weekId = Number(body?.weekId);
     const exerciseId =
       typeof body?.exerciseId === "string" ? body.exerciseId : "";
     const code = typeof body?.code === "string" ? body.code : "";
 
-    if (!Number.isInteger(weekId) || !exerciseId) {
-      return json({ error: "Missing weekId or exerciseId." }, 400);
+    if (!courseId || !Number.isInteger(weekId) || !exerciseId) {
+      return json({ error: "Missing courseId, weekId or exerciseId." }, 400);
     }
 
-    // 1) Find the exercise (signed-in users can read course_files)
+    // 1) Find the exercise (RLS lets students read active courses' files)
     const { data: courseFile, error: courseError } = await supabase
       .from("course_files")
       .select("content")
+      .eq("course_id", courseId)
       .eq("file_key", `week${weekId}`)
       .maybeSingle();
 
@@ -83,6 +85,7 @@ Deno.serve(async (req) => {
     const { data: history, error: historyError } = await supabase
       .from("hint_history")
       .select("hints")
+      .eq("course_id", courseId)
       .eq("week_id", weekId)
       .eq("exercise_id", exerciseId)
       .maybeSingle();
@@ -207,12 +210,13 @@ Deno.serve(async (req) => {
 
     const { error: saveError } = await supabase.from("hint_history").upsert(
       {
+        course_id: courseId,
         week_id: weekId,
         exercise_id: exerciseId,
         hints: updatedHints,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "user_id,week_id,exercise_id" }
+      { onConflict: "user_id,course_id,week_id,exercise_id" }
     );
 
     if (saveError) {

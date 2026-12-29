@@ -3,9 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import OutputPanel from "../components/OutputPanel";
 import ProblemDescription from "../components/ProblemDescription";
 import TestResults from "../components/TestResults";
-import { useCourse } from "../context/CourseContext";
 import { useProgress } from "../context/ProgressContext";
-import { getWeek, loadWeekExercises } from "../data/weeks";
+import { loadWeekExercises } from "../data/weeks";
 import { runPython } from "../engine/pythonRunner";
 import { evaluateExercise } from "../engine/testRunner";
 import { deleteDraft, fetchDraft, saveDraft } from "../services/draftService";
@@ -17,11 +16,13 @@ import "../styles/layout.css";
 const CodeEditor = lazy(() => import("../components/CodeEditor"));
 
 // Everything that resets for each exercise lives here.
-// The parent renders it with key="<weekId>/<exerciseId>", so switching
-// to another exercise remounts it with fresh state.
-function ExerciseWorkspace({ weekId, exercise }) {
-  const { completed, markCompleted } = useProgress();
-  const isCompleted = Boolean(completed[progressKey(weekId, exercise.id)]);
+// The parent renders it with key="<courseId>/<weekId>/<exerciseId>", so
+// switching to another exercise remounts it with fresh state.
+function ExerciseWorkspace({ courseId, weekId, exercise }) {
+  const { completed, markCompleted, recordScore } = useProgress();
+  const isCompleted = Boolean(
+    completed[progressKey(courseId, weekId, exercise.id)]
+  );
   const starterCode = exercise.starterCode ?? "";
 
   const [code, setCode] = useState(starterCode);
@@ -46,7 +47,7 @@ function ExerciseWorkspace({ weekId, exercise }) {
   useEffect(() => {
     let cancelled = false;
 
-    fetchDraft(weekId, exercise.id)
+    fetchDraft(courseId, weekId, exercise.id)
       .then((savedCode) => {
         if (
           cancelled ||
@@ -66,13 +67,13 @@ function ExerciseWorkspace({ weekId, exercise }) {
     return () => {
       cancelled = true;
     };
-  }, [weekId, exercise.id]);
+  }, [courseId, weekId, exercise.id]);
 
   // On open: load the hints this user already received for this exercise
   useEffect(() => {
     let cancelled = false;
 
-    fetchHints(weekId, exercise.id)
+    fetchHints(courseId, weekId, exercise.id)
       .then((savedHints) => {
         if (!cancelled) {
           setHints(savedHints);
@@ -85,7 +86,7 @@ function ExerciseWorkspace({ weekId, exercise }) {
     return () => {
       cancelled = true;
     };
-  }, [weekId, exercise.id]);
+  }, [courseId, weekId, exercise.id]);
 
   // Saves the current code to Supabase shortly after typing stops
   function scheduleDraftSave(nextCode) {
@@ -97,7 +98,7 @@ function ExerciseWorkspace({ weekId, exercise }) {
 
     saveTimerRef.current = setTimeout(() => {
       saveTimerRef.current = null;
-      saveDraft(weekId, exercise.id, nextCode)
+      saveDraft(courseId, weekId, exercise.id, nextCode)
         .then(() => setDraftStatus("saved"))
         .catch(() => setDraftStatus(null));
     }, 800);
@@ -111,7 +112,7 @@ function ExerciseWorkspace({ weekId, exercise }) {
     }
 
     setDraftStatus("saving");
-    saveDraft(weekId, exercise.id, code)
+    saveDraft(courseId, weekId, exercise.id, code)
       .then(() => setDraftStatus("saved"))
       .catch(() => setDraftStatus(null));
   }
@@ -140,7 +141,7 @@ function ExerciseWorkspace({ weekId, exercise }) {
     setHintError(null);
 
     try {
-      const data = await requestHint(weekId, exercise.id, code);
+      const data = await requestHint(courseId, weekId, exercise.id, code);
       setHints(data.hints ?? [...hints, data.hint]);
     } catch (error) {
       setHintError(error.message);
@@ -181,9 +182,18 @@ function ExerciseWorkspace({ weekId, exercise }) {
       const report = await evaluateExercise(code, exercise);
       setTestReport(report);
 
+      // Points are based on how many test cases are satisfied (best run counts)
+      if (report.passedCount > 0) {
+        recordScore(courseId, weekId, exercise.id, report.passedCount).catch(
+          () => {
+            // Saving the score failed (e.g. network) — results still show.
+          }
+        );
+      }
+
       if (report.allPassed) {
         try {
-          await markCompleted(weekId, exercise.id);
+          await markCompleted(courseId, weekId, exercise.id);
         } catch {
           // Saving progress failed (e.g. network) — results still show.
         }
@@ -209,7 +219,7 @@ function ExerciseWorkspace({ weekId, exercise }) {
     setTestReport(null);
     setDraftStatus(null);
 
-    deleteDraft(weekId, exercise.id).catch(() => {
+    deleteDraft(courseId, weekId, exercise.id).catch(() => {
       // Best-effort — the editor is already reset locally.
     });
   }
@@ -319,22 +329,16 @@ function ExerciseWorkspace({ weekId, exercise }) {
 }
 
 function ExerciseDetails() {
-  const { weekId, exerciseId } = useParams();
-  const { weeks, loading: weeksLoading } = useCourse();
-  const week = getWeek(weeks, weekId);
+  const { courseId, weekId, exerciseId } = useParams();
 
   // The last loaded result, tagged with the params it belongs to.
-  // result = { weekId, exerciseId, exercise, error }
+  // result = { courseId, weekId, exerciseId, exercise, error }
   const [result, setResult] = useState(null);
 
   useEffect(() => {
-    if (!week) {
-      return;
-    }
-
     let cancelled = false;
 
-    loadWeekExercises(weekId)
+    loadWeekExercises(courseId, weekId)
       .then((data) => {
         if (cancelled) {
           return;
@@ -345,6 +349,7 @@ function ExerciseDetails() {
         );
 
         setResult({
+          courseId,
           weekId,
           exerciseId,
           exercise: found ?? null,
@@ -354,6 +359,7 @@ function ExerciseDetails() {
       .catch((err) => {
         if (!cancelled) {
           setResult({
+            courseId,
             weekId,
             exerciseId,
             exercise: null,
@@ -365,32 +371,12 @@ function ExerciseDetails() {
     return () => {
       cancelled = true;
     };
-  }, [weekId, exerciseId, week]);
-
-  if (weeksLoading) {
-    return (
-      <section className="page">
-        <p className="page-message">Loading exercise…</p>
-      </section>
-    );
-  }
-
-  if (!week) {
-    return (
-      <section className="page">
-        <p className="page-error" role="alert">
-          Week {weekId} does not exist.
-        </p>
-        <Link to="/" className="page-back-link">
-          ← Back to home
-        </Link>
-      </section>
-    );
-  }
+  }, [courseId, weekId, exerciseId]);
 
   // Still loading if we have no result for the current params yet
   const loading =
     result === null ||
+    result.courseId !== courseId ||
     result.weekId !== weekId ||
     result.exerciseId !== exerciseId;
 
@@ -408,8 +394,8 @@ function ExerciseDetails() {
         <p className="page-error" role="alert">
           {result.error ?? "Exercise not found."}
         </p>
-        <Link to={`/week/${week.id}`} className="page-back-link">
-          ← Back to Week {week.id}
+        <Link to={`/course/${courseId}/week/${weekId}`} className="page-back-link">
+          ← Back to Week {weekId}
         </Link>
       </section>
     );
@@ -418,14 +404,15 @@ function ExerciseDetails() {
   return (
     <section className="page">
 
-      <Link to={`/week/${week.id}`} className="page-back-link">
-        ← Back to Week {week.id}
+      <Link to={`/course/${courseId}/week/${weekId}`} className="page-back-link">
+        ← Back to Week {weekId}
       </Link>
 
       <div className="exercise-details">
         <ProblemDescription exercise={result.exercise} />
         <ExerciseWorkspace
-          key={`${weekId}/${exerciseId}`}
+          key={`${courseId}/${weekId}/${exerciseId}`}
+          courseId={courseId}
           weekId={weekId}
           exercise={result.exercise}
         />
